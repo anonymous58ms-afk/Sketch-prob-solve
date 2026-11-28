@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Anime Figure Breakdown Studio</title>
+  <style>
+    :root {
+      --bg: #111318;
+      --panel: #1b1f27;
+      --accent: #e63946;
+      --accent-hover: #ff4d5a;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #2d3442;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--panel);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    header h1 span {
+      color: var(--accent);
+    }
+
+    .toolbar {
+      background: var(--panel);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    button, .file-label {
+      background: #252b36;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s ease;
+    }
+
+    button:hover, .file-label:hover {
+      border-color: var(--accent);
+    }
+
+    button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .controls-row {
+      background: #161920;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .controls-row label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+      width: 90px;
+    }
+
+    input[type="color"] {
+      border: none;
+      width: 28px;
+      height: 28px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .canvas-wrapper {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+      overflow: auto;
+      position: relative;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: 72vh;
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .placeholder {
+      position: absolute;
+      text-align: center;
+      color: #475569;
+      pointer-events: none;
+      padding: 20px;
+    }
+
+    .placeholder p {
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+
+    .status-bar {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 8px 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1><span>◎</span> Figure Breakdown Studio</h1>
+    <button class="primary" id="downloadBtn">⬇ Save Image</button>
+  </header>
+
+  <div class="toolbar">
+    <label class="file-label">
+      📁 Upload Pic
+      <input type="file" id="imageLoader" accept="image/*" />
+    </label>
+
+    <button class="primary" id="autoBtn">✨ Auto Breakdown</button>
+
+    <button class="tool-btn active" data-tool="loomis">⊕ Head Circle</button>
+    <button class="tool-btn" data-tool="circle">○ Circle</button>
+    <button class="tool-btn" data-tool="rect">▭ Box / Limb</button>
+    <button class="tool-btn" data-tool="triangle">△ Triangle</button>
+    <button class="tool-btn" data-tool="line">╱ Line</button>
+    <button class="tool-btn" data-tool="freehand">✎ Free Red Pencil</button>
+
+    <button id="undoBtn">↩ Undo</button>
+    <button id="clearBtn">🗑 Clear Shapes</button>
+  </div>
+
+  <div class="controls-row">
+    <label>
+      Pencil Color:
+      <input type="color" id="strokeColor" value="#c92a2a" />
+    </label>
+    <label>
+      Line Width:
+      <input type="range" id="lineWidth" min="1" max="8" value="3" />
+    </label>
+    <label>
+      Photo Dim:
+      <input type="range" id="dimSlider" min="0" max="60" value="10" />
+    </label>
+  </div>
+
+  <div class="canvas-wrapper">
+    <div class="placeholder" id="placeholderText">
+      <strong>No Image Loaded Yet</strong>
+      <p>Tap "Upload Pic" to load any anime or reference image, then tap "Auto Breakdown" or drag shapes with your finger.</p>
+    </div>
+    <canvas id="canvas" width="720" height="900"></canvas>
+  </div>
+
+  <div class="status-bar" id="statusText">
+    Tip: Drag on the image to place a Head Circle with cross-guidelines, boxes, or triangles.
+  </div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const imageLoader = document.getElementById("imageLoader");
+    const autoBtn = document.getElementById("autoBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const undoBtn = document.getElementById("undoBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const strokeColorInput = document.getElementById("strokeColor");
+    const lineWidthInput = document.getElementById("lineWidth");
+    const dimSlider = document.getElementById("dimSlider");
+    const placeholderText = document.getElementById("placeholderText");
+    const statusText = document.getElementById("statusText");
+    const toolButtons = document.querySelectorAll(".tool-btn");
+
+    let baseImage = null;
+    let shapes = [];
+    let currentTool = "loomis";
+    let isDrawing = false;
+    let startX = 0;
+    let startY = 0;
+    let currentShape = null;
+
+    // Select drawing tool
+    toolButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        toolButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentTool = btn.dataset.tool;
+        statusText.textContent = `Selected tool: ${btn.textContent.trim()} — Drag on the image to draw.`;
+      });
+    });
+
+    // Load uploaded image
+    imageLoader.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          baseImage = img;
+          // Resize canvas while preserving aspect ratio
+          const maxDim = 1200;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          shapes = [];
+          placeholderText.style.display = "none";
+          render();
+          statusText.textContent = "Image loaded! Tap 'Auto Breakdown' or drag directly on the canvas to add guides.";
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Dim slider update
+    dimSlider.addEventListener("input", render);
+
+    // Get pointer coordinates scaled to canvas resolution
+    function getCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: ((clientX - rect.left) / rect.width) * canvas.width,
+        y: ((clientY - rect.top) / rect.height) * canvas.height
+      };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      const pos = getCoords(e);
+      isDrawing = true;
+      startX = pos.x;
+      startY = pos.y;
+
+      const color = strokeColorInput.value;
+      const width = parseInt(lineWidthInput.value, 10);
+
+      if (currentTool === "freehand") {
+        currentShape = {
+          type: "freehand",
+          points: [{ x: startX, y: startY }],
+          color,
+          width
+        };
+      } else {
+        currentShape = {
+          type: currentTool,
+          x1: startX,
+          y1: startY,
+          x2: startX,
+          y2: startY,
+          color,
+          width
+        };
+      }
+    }
+
+    function moveDraw(e) {
+      if (!isDrawing || !currentShape) return;
+      e.preventDefault();
+      const pos = getCoords(e);
+
+      if (currentShape.type === "freehand") {
+        currentShape.points.push({ x: pos.x, y: pos.y });
+      } else {
+        currentShape.x2 = pos.x;
+        currentShape.y2 = pos.y;
+      }
+      render(currentShape);
+    }
+
+    function endDraw() {
+      if (!isDrawing || !currentShape) return;
+      isDrawing = false;
+      shapes.push(currentShape);
+      currentShape = null;
+      render();
+    }
+
+    canvas.addEventListener("mousedown", startDraw);
+    canvas.addEventListener("mousemove", moveDraw);
+    window.addEventListener("mouseup", endDraw);
+
+    canvas.addEventListener("touchstart", startDraw, { passive: false });
+    canvas.addEventListener("touchmove", moveDraw, { passive: false });
+    window.addEventListener("touchend", endDraw);
+
+    // Draw individual construction shape
+    function drawShape(s) {
+      ctx.save();
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = s.width;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      if (s.type === "freehand") {
+        if (s.points.length > 1) {
+          ctx.beginPath();
+          ctx.moveTo(s.points[0].x, s.points[0].y);
+          for (let i = 1; i < s.points.length; i++) {
+            ctx.lineTo(s.points[i].x, s.points[i].y);
+          }
+          ctx.stroke();
+        }
+      } else if (s.type === "circle") {
+        const cx = (s.x1 + s.x2) / 2;
+        const cy = (s.y1 + s.y2) / 2;
+        const r = Math.hypot(s.x2 - s.x1, s.y2 - s.y1) / 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (s.type === "loomis") {
+        // Cranium circle + curved cross-guidelines + jaw wedge
+        const cx = (s.x1 + s.x2) / 2;
+        const cy = (s.y1 + s.y2) / 2;
+        const r = Math.hypot(s.x2 - s.x1, s.y2 - s.y1) / 2;
+
+        // Main cranium circle
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Brow cross-curve
+        ctx.beginPath();
+        ctx.moveTo(cx - r, cy - r * 0.05);
+        ctx.quadraticCurveTo(cx, cy + r * 0.15, cx + r, cy - r * 0.05);
+        ctx.stroke();
+
+        // Vertical face center-line extending to chin
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r);
+        ctx.quadraticCurveTo(cx - r * 0.12, cy + r * 0.2, cx, cy + r * 1.42);
+        ctx.stroke();
+
+        // Jawline wedge
+        ctx.beginPath();
+        ctx.moveTo(cx - r * 0.92, cy + r * 0.35);
+        ctx.lineTo(cx - r * 0.45, cy + r * 1.25);
+        ctx.lineTo(cx, cy + r * 1.42);
+        ctx.lineTo(cx + r * 0.55, cy + r * 1.15);
+        ctx.lineTo(cx + r * 0.92, cy + r * 0.25);
+        ctx.stroke();
+      } else if (s.type === "rect") {
+        ctx.strokeRect(s.x1, s.y1, s.x2 - s.x1, s.y2 - s.y1);
+        // Subtle center division line like limb/torso block
+        ctx.beginPath();
+        ctx.moveTo((s.x1 + s.x2) / 2, s.y1);
+        ctx.lineTo((s.x1 + s.x2) / 2, s.y2);
+        ctx.stroke();
+      } else if (s.type === "triangle") {
+        const midX = (s.x1 + s.x2) / 2;
+        ctx.beginPath();
+        ctx.moveTo(midX, s.y1);
+        ctx.lineTo(s.x2, s.y2);
+        ctx.lineTo(s.x1, s.y2);
+        ctx.closePath();
+        ctx.stroke();
+      } else if (s.type === "line") {
+        ctx.beginPath();
+        ctx.moveTo(s.x1, s.y1);
+        ctx.lineTo(s.x2, s.y2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // Re-render full canvas
+    function render(previewShape = null) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (baseImage) {
+        ctx.drawImage(baseImage, 0, 0, canvas.width, canvas.height);
+        // Optional white wash so red construction lines stand out clearly
+        const dimVal = parseInt(dimSlider.value, 10) / 100;
+        if (dimVal > 0) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${dimVal})`;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+      } else {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      shapes.forEach(drawShape);
+      if (previewShape) drawShape(previewShape);
+    }
+
+    // Automatic contour & proportion breakdown
+    autoBtn.addEventListener("click", () => {
+      if (!baseImage) {
+        statusText.textContent = "Upload an image first before running Auto Breakdown!";
+        return;
+      }
+
+      // Draw clean base image to analyze pixel edges/ink density
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(baseImage, 0, 0, canvas.width, canvas.height);
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+      const w = canvas.width;
+      const h = canvas.height;
+      let minX = w, minY = h, maxX = 0, maxY = 0;
+      let edgePoints = [];
+
+      // Scan image for dark/high-contrast sketch lines
+      const step = 4;
+      for (let y = step; y < h - step; y += step) {
+        for (let x = step; x < w - step; x += step) {
+          const idx = (y * w + x) * 4;
+          const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
+
+          const idxRight = (y * w + (x + step)) * 4;
+          const lumRight = 0.299 * imgData[idxRight] + 0.587 * imgData[idxRight + 1] + 0.114 * imgData[idxRight + 2];
+
+          if (lum < 190 && Math.abs(lum - lumRight) > 25) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            edgePoints.push({ x, y });
+          }
+        }
+      }
+
+      if (edgePoints.length < 20) {
+        minX = w * 0.2;
+        maxX = w * 0.8;
+        minY = h * 0.15;
+        maxY = h * 0.85;
+      }
+
+      // Find upper dense cluster for head placement
+      const upperLimit = minY + (maxY - minY) * 0.42;
+      const headPts = edgePoints.filter((p) => p.y <= upperLimit);
+      let headCx = (minX + maxX) / 2;
+      let headCy = minY + (maxY - minY) * 0.22;
+
+      if (headPts.length > 10) {
+        headCx = headPts.reduce((acc, p) => acc + p.x, 0) / headPts.length;
+        headCy = headPts.reduce((acc, p) => acc + p.y, 0) / headPts.length;
+      }
+
+      const figureW = maxX - minX;
+      const figureH = maxY - minY;
+      const headR = Math.min(figureW * 0.26, figureH * 0.18);
+      const color = strokeColorInput.value;
+      const width = parseInt(lineWidthInput.value, 10);
+
+      // Build breakdown shapes: Head Loomis circle, Neck/Shoulder Triangle, Torso Box, Foreground Limb Circle
+      const generated = [
+        // 1. Head Circle + Cross Guidelines + Jaw
+        {
+          type: "loomis",
+          x1: headCx - headR,
+          y1: headCy - headR,
+          x2: headCx + headR,
+          y2: headCy + headR,
+          color,
+          width
+        },
+        // 2. Shoulder / Upper Chest Structural Triangle
+        {
+          type: "triangle",
+          x1: headCx - headR * 1.45,
+          y1: headCy + headR * 1.35,
+          x2: headCx + headR * 1.55,
+          y2: headCy + headR * 2.55,
+          color,
+          width
+        },
+        // 3. Torso / Ribcage Block Rectangle
+        {
+          type: "rect",
+          x1: minX + figureW * 0.18,
+          y1: headCy + headR * 1.75,
+          x2: maxX - figureW * 0.18,
+          y2: maxY - figureH * 0.06,
+          color,
+          width
+        },
+        // 4. Secondary Joint / Hand Mass Circle (lower right or focal cluster)
+        {
+          type: "circle",
+          x1: maxX - headR * 1.5,
+          y1: headCy + headR * 1.5,
+          x2: maxX - headR * 0.1,
+          y2: headCy + headR * 2.9,
+          color,
+          width
+        }
+      ];
+
+      shapes = [...shapes, ...generated];
+      render();
+      statusText.textContent = "Auto Breakdown added! Use Undo or draw extra red shapes to refine the pose.";
+    });
+
+    // Undo last shape
+    undoBtn.addEventListener("click", () => {
+      shapes.pop();
+      render();
+    });
+
+    // Clear all shapes
+    clearBtn.addEventListener("click", () => {
+      shapes = [];
+      render();
+    });
+
+    // Download final image
+    downloadBtn.addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "anime-figure-breakdown.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    render();
+  </script>
+</body>
+</html>
